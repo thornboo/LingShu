@@ -1,0 +1,382 @@
+import * as React from 'react';
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { useI18n } from '@/i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { ProviderList } from './claude-provider';
+import { KeybindingInput } from './KeybindingsSettings';
+import { McpSection } from './mcp';
+import { PluginsSection } from './plugins';
+import { PromptsSection } from './prompts';
+
+interface IntegrationSettingsProps {
+  /** Scroll to Claude Provider section on mount */
+  scrollToProvider?: boolean;
+}
+
+export function IntegrationSettings({ scrollToProvider }: IntegrationSettingsProps) {
+  const { t } = useI18n();
+  const providerRef = React.useRef<HTMLDivElement>(null);
+  const { claudeCodeIntegration, setClaudeCodeIntegration } = useSettingsStore();
+  const [bridgePort, setBridgePort] = React.useState<number | null>(null);
+
+  const debounceOptions = React.useMemo(
+    () =>
+      [100, 200, 300, 500, 1000].map((value) => ({
+        value,
+        label: `${value}ms`,
+      })),
+    []
+  );
+
+  // Fetch bridge status on mount and when enabled changes
+  React.useEffect(() => {
+    if (claudeCodeIntegration.enabled) {
+      window.electronAPI.mcp.getStatus().then((status) => {
+        setBridgePort(status.port);
+      });
+    } else {
+      setBridgePort(null);
+    }
+  }, [claudeCodeIntegration.enabled]);
+
+  // Scroll to provider section when requested
+  React.useEffect(() => {
+    if (scrollToProvider && providerRef.current) {
+      // Small delay to ensure DOM is ready
+      const timer = setTimeout(() => {
+        providerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [scrollToProvider]);
+
+  const handleEnabledChange = (checked: boolean) => {
+    // Just update the settings - App.tsx useEffect will handle the bridge
+    setClaudeCodeIntegration({ enabled: checked });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-medium">{t('Claude Code Integration')}</h3>
+        <p className="text-sm text-muted-foreground">
+          {t('Connect to Claude Code CLI for enhanced IDE features')}
+        </p>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="space-y-0.5">
+          <span className="text-sm font-medium">{t('Enable Integration')}</span>
+          <p className="text-xs text-muted-foreground">
+            {t('Start WebSocket server for Claude Code connection')}
+            {bridgePort && ` (Port: ${bridgePort})`}
+          </p>
+        </div>
+        <Switch checked={claudeCodeIntegration.enabled} onCheckedChange={handleEnabledChange} />
+      </div>
+
+      {claudeCodeIntegration.enabled && (
+        <div className="mt-4 space-y-4 border-t pt-4">
+          {/* Selection Changed Debounce */}
+          <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+            <span className="text-sm font-medium">{t('Debounce Time')}</span>
+            <div className="space-y-1.5">
+              <Select
+                value={String(claudeCodeIntegration.selectionChangedDebounce)}
+                onValueChange={(v) =>
+                  setClaudeCodeIntegration({ selectionChangedDebounce: Number(v) })
+                }
+              >
+                <SelectTrigger className="w-32">
+                  <SelectValue>{claudeCodeIntegration.selectionChangedDebounce}ms</SelectValue>
+                </SelectTrigger>
+                <SelectPopup>
+                  {debounceOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {t('Delay before sending selection changes to Claude Code')}
+              </p>
+            </div>
+          </div>
+
+          {/* At Mentioned Keybinding */}
+          <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+            <span className="text-sm font-medium mt-2">{t('Mention Shortcut')}</span>
+            <div className="space-y-1.5">
+              <KeybindingInput
+                value={claudeCodeIntegration.atMentionedKeybinding}
+                onChange={(binding) => setClaudeCodeIntegration({ atMentionedKeybinding: binding })}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Send selected code range to Claude Code')}
+              </p>
+            </div>
+          </div>
+
+          {/* Stop Hook (Enhanced Notification) */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <span className="text-sm font-medium">{t('Enhanced Notification')}</span>
+              <p className="text-xs text-muted-foreground">
+                {t('Use Claude Stop hook for precise agent completion notifications')}
+              </p>
+            </div>
+            <Switch
+              checked={claudeCodeIntegration.stopHookEnabled}
+              onCheckedChange={(checked) => setClaudeCodeIntegration({ stopHookEnabled: checked })}
+            />
+          </div>
+
+          {/* Status Line */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <span className="text-sm font-medium">{t('Status Line')}</span>
+              <p className="text-xs text-muted-foreground">
+                {t('Show agent status (model, context, cost) at bottom of terminal')}
+              </p>
+            </div>
+            <Switch
+              checked={claudeCodeIntegration.statusLineEnabled}
+              onCheckedChange={(checked) =>
+                setClaudeCodeIntegration({ statusLineEnabled: checked })
+              }
+            />
+          </div>
+
+          {/* Status Line Fields */}
+          {claudeCodeIntegration.statusLineEnabled && (
+            <div className="ml-4 space-y-2 border-l-2 border-muted pl-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('Display Fields')}
+              </span>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.model ?? true}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          model: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Model')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.context ?? true}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          context: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Context')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.cost ?? true}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          cost: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Cost')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.duration ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          duration: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Duration')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.lines ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          lines: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Lines Changed')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.tokens ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          tokens: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Tokens')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.cache ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          cache: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Cache')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.apiTime ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          apiTime: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('API Time')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.currentDir ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          currentDir: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Current Dir')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.projectDir ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          projectDir: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Project Dir')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={claudeCodeIntegration.statusLineFields?.version ?? false}
+                    onChange={(e) =>
+                      setClaudeCodeIntegration({
+                        statusLineFields: {
+                          ...claudeCodeIntegration.statusLineFields,
+                          version: e.target.checked,
+                        },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  {t('Version')}
+                </label>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Provider Switcher in SessionBar */}
+      <div className="flex items-center justify-between border-t pt-4">
+        <div className="space-y-0.5">
+          <span className="text-sm font-medium">{t('Provider Switcher')}</span>
+          <p className="text-xs text-muted-foreground">
+            {t('Show provider switcher in SessionBar for quick switching')}
+          </p>
+        </div>
+        <Switch
+          checked={claudeCodeIntegration.showProviderSwitcher ?? true}
+          onCheckedChange={(checked) => setClaudeCodeIntegration({ showProviderSwitcher: checked })}
+        />
+      </div>
+
+      {/* Claude Provider */}
+      <div ref={providerRef} className="border-t pt-4">
+        <div className="mb-3">
+          <span className="text-sm font-medium">{t('Claude Provider')}</span>
+          <p className="text-xs text-muted-foreground">
+            {t('Manage Claude API provider configurations')}
+          </p>
+        </div>
+        <ProviderList />
+      </div>
+
+      {/* MCP Servers */}
+      <McpSection />
+
+      {/* Plugins */}
+      <PluginsSection />
+
+      {/* Prompts */}
+      <PromptsSection />
+    </div>
+  );
+}

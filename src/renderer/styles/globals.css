@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --font-sans: var(--font-family-sans, "Inter", system-ui, sans-serif);
+  --font-mono: var(--font-family-mono, "JetBrains Mono", "Menlo", monospace);
+
+  --animate-skeleton: skeleton 2s -1s infinite linear;
+
+  @keyframes skeleton {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --font-family-mono: "JetBrains Mono", "Menlo", monospace;
+    --font-size-base: 14px;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0.014 285.82);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0.014 285.82);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0.014 285.82);
+    --primary: oklch(0.205 0.014 285.82);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.965 0.003 285.82);
+    --secondary-foreground: oklch(0.205 0.014 285.82);
+    --muted: oklch(0.965 0.003 285.82);
+    --muted-foreground: oklch(0.556 0.014 285.82);
+    --accent: oklch(0.965 0.003 285.82);
+    --accent-foreground: oklch(0.205 0.014 285.82);
+    --destructive: oklch(0.577 0.245 27.33);
+    --destructive-foreground: oklch(0.985 0 0);
+    --success: oklch(0.527 0.154 150.07);
+    --success-foreground: oklch(0.985 0 0);
+    --warning: oklch(0.769 0.189 70.08);
+    --warning-foreground: oklch(0.205 0.014 285.82);
+    --info: oklch(0.623 0.214 259.81);
+    --info-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0.003 285.82);
+    --input: oklch(0.922 0.003 285.82);
+    --ring: oklch(0.708 0.014 285.82);
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: oklch(0.145 0.014 285.82);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.145 0.014 285.82);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.145 0.014 285.82);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.985 0 0);
+    --primary-foreground: oklch(0.205 0.014 285.82);
+    --secondary: oklch(0.269 0.014 285.82);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0.014 285.82);
+    --muted-foreground: oklch(0.708 0.014 285.82);
+    --accent: oklch(0.269 0.014 285.82);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.396 0.141 25.72);
+    --destructive-foreground: oklch(0.985 0 0);
+    --success: oklch(0.527 0.154 150.07);
+    --success-foreground: oklch(0.985 0 0);
+    --warning: oklch(0.769 0.189 70.08);
+    --warning-foreground: oklch(0.205 0.014 285.82);
+    --info: oklch(0.623 0.214 259.81);
+    --info-foreground: oklch(0.985 0 0);
+    --border: oklch(0.269 0.014 285.82);
+    --input: oklch(0.269 0.014 285.82);
+    --ring: oklch(0.439 0.014 285.82);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-size: var(--font-size-base);
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* macOS traffic lights spacing */
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /**
+   * no-drag override for menu components
+   *
+   * In frameless windows, the title bar uses -webkit-app-region: drag to enable window dragging.
+   * But portal-rendered menus inherit this property, making menu items unclickable.
+   * We force an override with !important and pointer-events: auto to keep menu interactions working.
+   *
+   * Note: This is a known issue with Electron frameless windows; using !important is required.
+   */
+  [data-slot="menu-positioner"],
+  [data-slot="menu-popup"],
+  [data-slot="menu-item"] {
+    -webkit-app-region: no-drag !important;
+    pointer-events: auto !important;
+  }
+
+  /* Ensure all menu item children are clickable too */
+  [data-slot="menu-item"] * {
+    -webkit-app-region: no-drag !important;
+    pointer-events: auto !important;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/20 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/40;
+  }
+
+  /* Disable text selection */
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Allow selection in input fields */
+  input,
+  textarea,
+  [contenteditable="true"],
+  .select-text,
+  .select-text * {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Remove focus outline on buttons and interactive elements */
+  button:focus,
+  [role="button"]:focus,
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+  }
+
+  /* Remove focus-visible ring */
+  *:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* Monaco Editor - Current diff highlight */
+.current-diff-highlight {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark .current-diff-highlight {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:root .current-diff-highlight {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+.current-diff-gutter {
+  background-color: var(--accent) !important;
+  width: 3px !important;
+  margin-left: 3px;
+}
+
+.xterm,
+.xterm-viewport,
+.xterm-screen,
+.xterm-scroll-area,
+.xterm-scrollable-element {
+  width: 100% !important;
+  height: 100% !important;
+  background-color: inherit !important;
+}

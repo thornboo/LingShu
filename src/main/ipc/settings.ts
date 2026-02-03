@@ -1,0 +1,128 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { IPC_CHANNELS } from '@shared/types';
+import { app, ipcMain } from 'electron';
+
+function getSettingsPath(): string {
+  return join(app.getPath('userData'), 'settings.json');
+}
+
+// In-memory cache and debounce config
+let cachedSettings: Record<string, unknown> | null = null;
+let pendingWrite: NodeJS.Timeout | null = null;
+let maxWaitTimer: NodeJS.Timeout | null = null;
+let isDirty = false;
+
+const DEBOUNCE_MS = 500;
+const MAX_WAIT_MS = 5000;
+
+/**
+ * Read settings from disk (for use in main process)
+ */
+export function readSettings(): Record<string, unknown> | null {
+  // Prefer the in-memory cache
+  if (cachedSettings !== null) {
+    return cachedSettings;
+  }
+
+  try {
+    const settingsPath = getSettingsPath();
+    if (existsSync(settingsPath)) {
+      const data = readFileSync(settingsPath, 'utf-8');
+      cachedSettings = JSON.parse(data);
+      return cachedSettings;
+    }
+  } catch {
+    // Return null if file doesn't exist or is corrupted
+  }
+  cachedSettings = null;
+  return null;
+}
+
+/**
+ * Atomic write: write a temp file first, then rename, to avoid corruption on crash.
+ */
+function atomicWriteSettings(data: Record<string, unknown>): boolean {
+  try {
+    const settingsPath = getSettingsPath();
+    const tempPath = `${settingsPath}.tmp`;
+
+    writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+    renameSync(tempPath, settingsPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Force flush to disk (call before exit).
+ */
+export function flushSettings(): boolean {
+  if (pendingWrite) {
+    clearTimeout(pendingWrite);
+    pendingWrite = null;
+  }
+  if (maxWaitTimer) {
+    clearTimeout(maxWaitTimer);
+    maxWaitTimer = null;
+  }
+
+  if (isDirty && cachedSettings !== null) {
+    isDirty = false;
+    return atomicWriteSettings(cachedSettings);
+  }
+  return true;
+}
+
+export function registerSettingsHandlers(): void {
+  ipcMain.handle(IPC_CHANNELS.SETTINGS_READ, async () => {
+    return readSettings();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.SETTINGS_WRITE, async (_, data: unknown) => {
+    try {
+      // Update in-memory cache
+      cachedSettings = data as Record<string, unknown>;
+      isDirty = true;
+
+      // Debounced write
+      if (pendingWrite) {
+        clearTimeout(pendingWrite);
+      }
+
+      // If no maxWait timer is running, start one.
+      if (!maxWaitTimer) {
+        maxWaitTimer = setTimeout(() => {
+          if (cachedSettings !== null) {
+            isDirty = false;
+            atomicWriteSettings(cachedSettings);
+          }
+          maxWaitTimer = null;
+          pendingWrite = null;
+        }, MAX_WAIT_MS);
+      }
+
+      pendingWrite = setTimeout(() => {
+        if (maxWaitTimer) {
+          clearTimeout(maxWaitTimer);
+          maxWaitTimer = null;
+        }
+        if (cachedSettings !== null) {
+          isDirty = false;
+          atomicWriteSettings(cachedSettings);
+        }
+        pendingWrite = null;
+      }, DEBOUNCE_MS);
+
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  // Force flush before quitting.
+  app.on('before-quit', () => {
+    flushSettings();
+  });
+}

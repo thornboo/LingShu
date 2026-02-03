@@ -1,0 +1,46 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.defaultSidebar.category.使用指南": {
+    "message": "Guide",
+    "description": "The label for category '使用指南' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.功能介绍": {
+    "message": "Features",
+    "description": "The label for category '功能介绍' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.系统架构": {
+    "message": "Architecture",
+    "description": "The label for category '系统架构' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.API 参考": {
+    "message": "API Reference",
+    "description": "The label for category 'API 参考' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.教程": {
+    "message": "Tutorials",
+    "description": "The label for category '教程' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.UI 设计系统": {
+    "message": "UI Design System",
+    "description": "The label for category 'UI 设计系统' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.项目信息": {
+    "message": "Project",
+    "description": "The label for category '项目信息' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.开发计划": {
+    "message": "Development Plan",
+    "description": "The label for category '开发计划' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.路线图": {
+    "message": "Roadmap",
+    "description": "The label for category '路线图' in sidebar 'defaultSidebar'"
+  },
+  "sidebar.defaultSidebar.category.功能设计": {
+    "message": "Design",
+    "description": "The label for category '功能设计' in sidebar 'defaultSidebar'"
+  }
+}

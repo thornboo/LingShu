@@ -1,0 +1,253 @@
+import { normalizeHexColor } from '@/lib/colors';
+import {
+  ALL_GROUP_ID,
+  DEFAULT_GROUP_COLOR,
+  DEFAULT_TAB_ORDER,
+  type RepositoryGroup,
+  type TabId,
+} from './constants';
+
+// Storage keys
+export const STORAGE_KEYS = {
+  REPOSITORIES: 'lingshu-repositories',
+  SELECTED_REPO: 'lingshu-selected-repo',
+  ACTIVE_WORKTREE: 'lingshu-active-worktree', // deprecated, kept for migration
+  ACTIVE_WORKTREES: 'lingshu-active-worktrees', // per-repo worktree map
+  WORKTREE_TABS: 'lingshu-worktree-tabs',
+  WORKTREE_ORDER: 'lingshu-worktree-order', // per-repo worktree display order map
+  TAB_ORDER: 'lingshu-tab-order', // panel tab order
+  REPOSITORY_WIDTH: 'lingshu-repository-width',
+  WORKTREE_WIDTH: 'lingshu-worktree-width',
+  TREE_SIDEBAR_WIDTH: 'lingshu-tree-sidebar-width',
+  REPOSITORY_COLLAPSED: 'lingshu-repository-collapsed',
+  WORKTREE_COLLAPSED: 'lingshu-worktree-collapsed',
+  REPOSITORY_SETTINGS: 'lingshu-repository-settings', // per-repo settings (init script, etc.)
+  REPOSITORY_GROUPS: 'lingshu-repository-groups',
+  ACTIVE_GROUP: 'lingshu-active-group',
+} as const;
+
+// Helper to get initial value from localStorage
+export const getStoredNumber = (key: string, defaultValue: number): number => {
+  const saved = localStorage.getItem(key);
+  return saved ? Number(saved) : defaultValue;
+};
+
+export const getStoredBoolean = (key: string, defaultValue: boolean): boolean => {
+  const saved = localStorage.getItem(key);
+  return saved !== null ? saved === 'true' : defaultValue;
+};
+
+export const getStoredTabMap = (): Record<string, TabId> => {
+  const saved = localStorage.getItem(STORAGE_KEYS.WORKTREE_TABS);
+  if (saved) {
+    try {
+      return JSON.parse(saved) as Record<string, TabId>;
+    } catch {
+      return {};
+    }
+  }
+  return {};
+};
+
+// Per-repo worktree map: { [repoPath]: worktreePath }
+export const getStoredWorktreeMap = (): Record<string, string> => {
+  const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_WORKTREES);
+  if (saved) {
+    try {
+      return JSON.parse(saved) as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }
+  return {};
+};
+
+// Per-repo worktree order: { [repoPath]: { [worktreePath]: displayOrder } }
+export const getStoredWorktreeOrderMap = (): Record<string, Record<string, number>> => {
+  const saved = localStorage.getItem(STORAGE_KEYS.WORKTREE_ORDER);
+  if (saved) {
+    try {
+      return JSON.parse(saved) as Record<string, Record<string, number>>;
+    } catch {
+      return {};
+    }
+  }
+  return {};
+};
+
+export const saveWorktreeOrderMap = (orderMap: Record<string, Record<string, number>>): void => {
+  localStorage.setItem(STORAGE_KEYS.WORKTREE_ORDER, JSON.stringify(orderMap));
+};
+
+// Panel tab order: array of TabId
+const VALID_TAB_IDS = new Set<TabId>(DEFAULT_TAB_ORDER);
+
+const normalizeTabOrder = (order: unknown): TabId[] => {
+  if (!Array.isArray(order)) {
+    return [...DEFAULT_TAB_ORDER];
+  }
+
+  const next: TabId[] = [];
+  const seen = new Set<TabId>();
+
+  for (const id of order) {
+    if (typeof id === 'string' && VALID_TAB_IDS.has(id as TabId)) {
+      const typedId = id as TabId;
+      if (!seen.has(typedId)) {
+        next.push(typedId);
+        seen.add(typedId);
+      }
+    }
+  }
+
+  for (const id of DEFAULT_TAB_ORDER) {
+    if (!seen.has(id)) {
+      next.push(id);
+    }
+  }
+
+  return next;
+};
+
+export const getStoredTabOrder = (): TabId[] => {
+  const saved = localStorage.getItem(STORAGE_KEYS.TAB_ORDER);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved) as unknown;
+      return normalizeTabOrder(parsed);
+    } catch {
+      // Return default order on error
+    }
+  }
+  // Default order
+  return [...DEFAULT_TAB_ORDER];
+};
+
+export const saveTabOrder = (order: TabId[]): void => {
+  localStorage.setItem(STORAGE_KEYS.TAB_ORDER, JSON.stringify(normalizeTabOrder(order)));
+};
+
+// Get platform for path normalization
+const getPlatform = (): string => {
+  if (typeof navigator !== 'undefined') {
+    const nav = navigator.platform;
+    if (nav.startsWith('Win')) return 'win32';
+    if (nav.startsWith('Mac')) return 'darwin';
+  }
+  return 'linux';
+};
+
+// Normalize path for comparison (handles case-insensitivity and trailing slashes)
+export const normalizePath = (path: string): string => {
+  // Remove trailing slashes/backslashes
+  let normalized = path.replace(/[\\/]+$/, '');
+  // On Windows and macOS, normalize to lowercase for case-insensitive comparison
+  // Linux is case-sensitive, so we don't lowercase there
+  const platform = getPlatform();
+  if (platform === 'win32' || platform === 'darwin') {
+    normalized = normalized.toLowerCase();
+  }
+  return normalized;
+};
+
+// Clean path for storage (only removes trailing slashes, preserves case)
+// Use this when you need to store the original path but want consistent formatting
+export const cleanPath = (path: string): string => {
+  return path.replace(/[\\/]+$/, '');
+};
+
+// Check if two paths are equal (considering OS-specific rules)
+export const pathsEqual = (path1: string, path2: string): boolean => {
+  return normalizePath(path1) === normalizePath(path2);
+};
+
+// Repository settings types and helpers
+export interface RepositorySettings {
+  autoInitWorktree: boolean;
+  initScript: string;
+}
+
+export const DEFAULT_REPOSITORY_SETTINGS: RepositorySettings = {
+  autoInitWorktree: false,
+  initScript: '',
+};
+
+export const getStoredRepositorySettings = (): Record<string, RepositorySettings> => {
+  const saved = localStorage.getItem(STORAGE_KEYS.REPOSITORY_SETTINGS);
+  if (saved) {
+    try {
+      return JSON.parse(saved) as Record<string, RepositorySettings>;
+    } catch {
+      return {};
+    }
+  }
+  return {};
+};
+
+export const getRepositorySettings = (repoPath: string): RepositorySettings => {
+  const allSettings = getStoredRepositorySettings();
+  const normalizedPath = normalizePath(repoPath);
+  return allSettings[normalizedPath] || DEFAULT_REPOSITORY_SETTINGS;
+};
+
+export const saveRepositorySettings = (repoPath: string, settings: RepositorySettings): void => {
+  const allSettings = getStoredRepositorySettings();
+  const normalizedPath = normalizePath(repoPath);
+  allSettings[normalizedPath] = settings;
+  localStorage.setItem(STORAGE_KEYS.REPOSITORY_SETTINGS, JSON.stringify(allSettings));
+};
+
+export const getStoredGroups = (): RepositoryGroup[] => {
+  const saved = localStorage.getItem(STORAGE_KEYS.REPOSITORY_GROUPS);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved) as unknown;
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed
+        .map((raw, index) => {
+          const group = raw as Partial<RepositoryGroup>;
+          const color = normalizeHexColor(String(group.color ?? ''), DEFAULT_GROUP_COLOR);
+
+          const id = typeof group.id === 'string' && group.id ? group.id : '';
+          if (!id) return null;
+
+          const parsedOrder = Number(group.order);
+          const order = Number.isFinite(parsedOrder) ? parsedOrder : index;
+
+          return {
+            id,
+            name: String(group.name ?? ''),
+            emoji: typeof group.emoji === 'string' ? group.emoji : '',
+            order,
+            color,
+          };
+        })
+        .filter((g): g is RepositoryGroup => !!g);
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
+export const saveGroups = (groups: RepositoryGroup[]): void => {
+  localStorage.setItem(STORAGE_KEYS.REPOSITORY_GROUPS, JSON.stringify(groups));
+};
+
+export const getActiveGroupId = (): string => {
+  return localStorage.getItem(STORAGE_KEYS.ACTIVE_GROUP) || ALL_GROUP_ID;
+};
+
+export const saveActiveGroupId = (groupId: string): void => {
+  localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, groupId);
+};
+
+export const migrateRepositoryGroups = (): void => {
+  if (localStorage.getItem(STORAGE_KEYS.REPOSITORY_GROUPS) === null) {
+    localStorage.setItem(STORAGE_KEYS.REPOSITORY_GROUPS, JSON.stringify([]));
+  }
+  if (localStorage.getItem(STORAGE_KEYS.ACTIVE_GROUP) === null) {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, ALL_GROUP_ID);
+  }
+};

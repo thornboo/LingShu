@@ -1,0 +1,102 @@
+# ---------------------------------------------
+# Dependencies / package managers
+# ---------------------------------------------
+node_modules/
+.pnp/
+.pnp.js
+.yarn/
+.pnpm-store/
+
+# Lockfiles from other package managers (this repo uses pnpm)
+package-lock.json
+yarn.lock
+npm-shrinkwrap.json
+
+# ---------------------------------------------
+# Logs
+# ---------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------------------------------------------
+# Build output (Electron/Vite/electron-builder)
+# ---------------------------------------------
+out/
+dist/
+release/
+.electron/
+builder-effective-config.yaml
+
+# Common packaged artifacts
+*.dmg
+*.exe
+*.AppImage
+*.snap
+*.deb
+*.rpm
+*.zip
+*.tar.gz
+*.tgz
+*.asar
+
+# ---------------------------------------------
+# Tool caches
+# ---------------------------------------------
+.vite/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+
+# ---------------------------------------------
+# Env files (keep examples)
+# ---------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.template
+
+# ---------------------------------------------
+# Editors / OS
+# ---------------------------------------------
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------
+# Project-local scratch / references
+# ---------------------------------------------
+# references/
+# dev-docs/
+
+# ---------------------------------------------
+# Testing
+# ---------------------------------------------
+coverage/
+.nyc_output/
+
+# ---------------------------------------------
+# Misc
+# ---------------------------------------------
+*.local
+*.bak
+tmp/
+temp/
+.spec-workflow
+.obsidian
+
+# ---------------------------------------------
+# Docusaurus
+# ---------------------------------------------
+website/.docusaurus/
+website/build/
+website/node_modules/

@@ -1,0 +1,11 @@
+packages:
+  - 'website'
+
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - cloudflared
+  - electron
+  - electron-winstaller
+  - esbuild
+  - node-pty
+  - '@vscode/ripgrep'

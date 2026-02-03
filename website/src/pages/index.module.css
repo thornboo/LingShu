@@ -1,0 +1,78 @@
+/**
+ * CSS files with the .module.css suffix will be treated as CSS modules
+ * and scoped locally.
+ */
+
+.heroBanner {
+  padding: 4rem 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.heroLogo {
+  display: block;
+  margin: 0 auto 1rem;
+}
+
+.heroDescription {
+  margin: 0.75rem auto 0;
+  max-width: 56rem;
+  opacity: 0.9;
+}
+
+@media screen and (max-width: 996px) {
+  .heroBanner {
+    padding: 2rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.secondaryCta {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+
+.badgesRow {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.badge {
+  height: 20px;
+}
+
+.featuresSection {
+  padding: 2.5rem 0;
+}
+
+.featuresRow {
+  row-gap: 1rem;
+}
+
+.featureCol {
+  display: flex;
+}
+
+.featureCard {
+  width: 100%;
+}
+
+.featureTitle {
+  margin: 0 0 0.25rem;
+}
+
+.featureDescription {
+  margin: 0;
+  opacity: 0.9;
+}
